@@ -9,4 +9,6 @@ exclude = [
   '\.azurecr\.io',
   'dynamicsessions\.io',
   'ossrdbms-aad\.database\.windows\.net',
+  # Download files: published by the downloads workflow itself after each merge
+  'releases/download/study-pack/',
 ]

@@ -1,0 +1,62 @@
+name: downloads
+
+# Builds the study pack, PDFs, flashcards and question exports.
+# On main: publishes them to the rolling "study-pack" release, so links like
+#   https://github.com/EricKart/ai-200-prep/releases/download/study-pack/AI-200-Cheat-Sheets.pdf
+# always serve the latest version. On pull requests: builds only, to prove the build still works.
+
+on:
+  push:
+    branches: [main]
+    paths: ["content/**", "mocks/**", "guides/**", "course.json", "tools/downloads/**", ".github/workflows/downloads.yml"]
+  pull_request:
+    paths: ["tools/downloads/**", ".github/workflows/downloads.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: downloads-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build downloads
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: tools/downloads/package-lock.json
+      - name: Build
+        working-directory: tools/downloads
+        env:
+          CHROME_PATH: /usr/bin/google-chrome
+        run: |
+          npm ci --no-audit --no-fund
+          node build.mjs
+      - name: Bundle everything into one zip
+        run: cd dist/downloads && zip -q -9 AI-200-All-Downloads.zip *.pdf *.html *.csv *.json *.txt -x manifest.json
+      - name: Keep the files from this run
+        uses: actions/upload-artifact@v4
+        with:
+          name: downloads
+          path: dist/downloads
+          retention-days: 14
+      - name: Publish to the study-pack release
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          notes="Every download for AI-200 Prep, rebuilt from main at ${GITHUB_SHA::7} on $(date -u +%Y-%m-%d). Same content as https://aryantripathi.dev/ai-200. Free; written content CC BY-NC-SA 4.0."
+          if ! gh release view study-pack >/dev/null 2>&1; then
+            gh release create study-pack --title "AI-200 study pack (always the latest)" --notes "$notes" --latest
+          else
+            gh release edit study-pack --notes "$notes"
+          fi
+          gh release upload study-pack dist/downloads/*.pdf dist/downloads/*.html dist/downloads/*.csv dist/downloads/*.json dist/downloads/*.txt dist/downloads/*.zip --clobber
