@@ -27,7 +27,7 @@ flowchart LR
     ROOT["/* everything"] --> T["/title/? scalar value"]
     ROOT --> TG["/tags/[] each array element"]
     ROOT --> M["/metadata/* everything under it"]
-    X["excludedPaths"] -.->|skip big fields you never filter on| ROOT
+    X["excludedPaths<br/>e.g. /embedding/*"] -.->|skip paths you never filter on| ROOT
 ```
 
 **Key facts**
