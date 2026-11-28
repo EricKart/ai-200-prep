@@ -9,6 +9,6 @@ exclude = [
   '\.azurecr\.io',
   'dynamicsessions\.io',
   'ossrdbms-aad\.database\.windows\.net',
-  # The course site: remove this line once aryantripathi.dev/ai-200 is live
-  '^https://aryantripathi\.dev/ai-200',
+  # Download files: published by the downloads workflow itself after each merge
+  'releases/download/study-pack/',
 ]
